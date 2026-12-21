@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Surprise de Noël pour Karine</title>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    /* Flocons de neige */
+    .snow-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .snowflake {
+      position: absolute;
+      top: -10px;
+      color: rgba(255, 255, 255, 0.8);
+      user-select: none;
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      to { transform: translateY(110vh); }
+    }
+
+    /* Conteneur principal */
+    .card {
+      position: relative;
+      z-index: 1;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      padding: 28px 22px;
+      width: 100%;
+      max-width: 460px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Barre de progression */
+    .progress-bar-container {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 99px;
+      margin-bottom: 22px;
+      overflow: hidden;
+      display: none;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f7b733, #fc4a1a);
+      transition: width 0.5s ease;
+    }
+
+    h1 { font-size: 1.7rem; margin-bottom: 12px; color: #ffe082; }
+    h2 { font-size: 1.35rem; margin-bottom: 10px; color: #ffe082; }
+    p { font-size: 0.98rem; line-height: 1.5; margin-bottom: 18px; color: #e2e8f0; }
+
+    .step { display: none; animation: fadeIn 0.5s ease; }
+    .step.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Boutons */
+    .btn {
+      background: linear-gradient(135deg, #e53935, #b71c1c);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 24px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 6px 16px rgba(229, 57, 53, 0.35);
+      width: 100%;
+      margin-top: 8px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-option {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: none;
+      margin-bottom: 10px;
+      font-weight: 500;
+    }
+    .btn-option:hover { background: rgba(255, 255, 255, 0.2); }
+    .btn-bonus {
+      background: linear-gradient(135deg, #f7b733, #fc4a1a);
+      color: #1a1a1a;
+      box-shadow: 0 6px 18px rgba(247, 183, 51, 0.4);
+      margin-top: 16px;
+    }
+
+    .feedback {
+      min-height: 24px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-top: 10px;
+      color: #ffab91;
+    }
+    .feedback.success { color: #a5d6a7; }
+
+    .shake {
+      animation: shake 0.4s ease;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    /* Énigme 2 : Faux Captcha */
+    .captcha-box {
+      background: #fff;
+      color: #222;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      text-align: left;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+    }
+    .captcha-header {
+      background: #1a73e8;
+      color: #fff;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+    }
+    .captcha-header strong { display: block; font-size: 1.05rem; margin-top: 2px; }
+    .captcha-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 8px;
+      background: #f1f3f4;
+    }
+    .captcha-tile {
+      background: #fff;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      padding: 12px 4px;
+      text-align: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+      position: relative;
+    }
+    .captcha-tile .emoji { font-size: 2rem; display: block; margin-bottom: 4px; }
+    .captcha-tile .label { font-size: 0.72rem; font-weight: 600; color: #333; line-height: 1.1; }
+    .captcha-tile.selected {
+      border-color: #1a73e8;
+      background: #e8f0fe;
+      transform: scale(0.95);
+    }
+    .captcha-tile.selected::after {
+      content: "✓";
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: #1a73e8;
+      color: #fff;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Énigme 3 : Lampe torche */
+    .flashlight-area {
+      position: relative;
+      width: 100%;
+      height: 190px;
+      background: #111;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .secret-text {
+      padding: 20px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #ffe082;
+      line-height: 1.5;
+      user-select: none;
+    }
+    .dark-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle 60px at 50% 50%, transparent 0%, rgba(0, 0, 0, 0.98) 100%);
+      pointer-events: none;
+    }
+
+    /* Énigme 4 : Ticket à gratter */
+    .scratch-container {
+      position: relative;
+      width: 100%;
+      height: 160px;
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, #2b1055, #7597de);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px dashed #ffe082;
+      touch-action: none;
+    }
+    .scratch-secret {
+      padding: 16px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #fff;
+      line-height: 1.45;
+      user-select: none;
+    }
+    #scratchCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    /* Révélation finale & bonus */
+    .reveal-img {
+      width: 100%;
+      border-radius: 14px;
+      margin-top: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+      display: block;
+    }
+    .fallback-box {
+      display: none;
+      background: rgba(255, 224, 130, 0.15);
+      border: 2px dashed #ffe082;
+      border-radius: 14px;
+      padding: 20px;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="snow-container" id="snow"></div>
+
+  <div class="card">
+    <div class="progress-bar-container" id="progressContainer">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <!-- Accueil -->
+    <section class="step active" id="step-0">
+      <h1>Joyeux Noël Karine !</h1>
+      <p>Le Père Noël a caché ton vrai cadeau derrière <strong>4 petites énigmes</strong>. Es-tu prête à lever le mystère ?</p>
+      <button class="btn" onclick="goToStep(1)">Commencer l'aventure</button>
+    </section>
+
+    <!-- Énigme 1 : Quiz -->
+    <section class="step" id="step-1">
+      <h2>Énigme 1 / 4</h2>
+      <p>Quel est le meilleur programme pour un samedi soir d'été réussi ?</p>
+      <button class="btn btn-option" onclick="checkQuiz(false, this)">Un marathon de repassage</button>
+      <button class="btn btn-option" onclick="checkQuiz(false, this)">Trier les chaussettes par couleur</button>
+      <button class="btn btn-option" onclick="checkQuiz(true, this)">Vibrer en plein air avec de la grosse musique</button>
+      <div class="feedback" id="quiz-feedback"></div>
+    </section>
+
+    <!-- Énigme 2 : Faux Captcha -->
+    <section class="step" id="step-2">
+      <h2>Énigme 2 / 4</h2>
+      <div class="captcha-box" id="captchaBox">
+        <div class="captcha-header">
+          Prouve que tu n'es pas un robot de Noël :
+          <strong>Sélectionne les 3 indispensables pour ton cadeau</strong>
+        </div>
+        <div class="captcha-grid" id="captchaGrid"></div>
+      </div>
+      <button class="btn" onclick="checkCaptcha()">Valider</button>
+      <div class="feedback" id="captcha-feedback"></div>
+    </section>
+
+    <!-- Énigme 3 : Lampe torche -->
+    <section class="step" id="step-3">
+      <h2>Énigme 3 / 4</h2>
+      <p>Promène ton doigt (ou la souris) dans le noir pour découvrir <strong>le lieu secret</strong>.</p>
+      <div class="flashlight-area" id="flashlightArea">
+        <div class="secret-text">
+          📍 Direction le sud...<br>
+          à la Citadelle d'Arras !
+        </div>
+        <div class="dark-overlay" id="darkOverlay"></div>
+      </div>
+      <button class="btn" onclick="goToStep(4)">J'ai trouvé le lieu !</button>
+    </section>
+
+    <!-- Énigme 4 : Ticket à gratter -->
+    <section class="step" id="step-4">
+      <h2>Énigme 4 / 4</h2>
+      <p>Gratte le ticket doré pour découvrir le dernier indice avant la révélation finale !</p>
+      <div class="scratch-container">
+        <div class="scratch-secret">
+          Rendez-vous un samedi soir…<br>
+          Monte le son et prépare-toi à danser !
+        </div>
+        <canvas id="scratchCanvas"></canvas>
+      </div>
+      <button class="btn" onclick="revealGift()">Découvrir mon cadeau</button>
+    </section>
+
+    <!-- Révélation finale -->
+    <section class="step" id="step-5">
+      <h1>Surprise !</h1>
+      <p>Ton cadeau de Noël est un pass pour le <strong>Main Square Festival 2027</strong> afin d'aller applaudir <strong>David Guetta</strong> le samedi à Arras !</p>
+      <img src="surprise-2026.png" alt="Ton pass Main Square Festival 2027" class="reveal-img" onerror="this.style.display='none'; document.getElementById('fallbackBox').style.display='block';">
+      <div class="fallback-box" id="fallbackBox">
+        <p style="margin-bottom:0;"><strong>Pass Main Square Festival 2027 — Samedi</strong><br>(Place le fichier <code>surprise-2026.png</code> dans le même dossier que ce fichier HTML pour afficher ton visuel.)</p>
+      </div>
+      <button class="btn btn-bonus" onclick="revealBonus()">🎁 Bonus : Et ce n'est pas fini…</button>
+    </section>
+
+    <!-- Étape Bonus -->
+    <section class="step" id="step-6">
+      <h1>Double Surprise !</h1>
+      <p>On prolonge le plaisir : tu as aussi ton pass pour la journée du <strong>dimanche</strong> au <strong>Main Square Festival 2027</strong>, avec notamment <strong>Muse</strong> sur scène !</p>
+      <img src="surprise-bonus-2026.png" alt="Ton pass bonus du dimanche avec Muse" class="reveal-img" onerror="this.style.display='none'; document.getElementById('fallbackBonusBox').style.display='block';">
+      <div class="fallback-box" id="fallbackBonusBox">
+        <p style="margin-bottom:0;"><strong>Pass Main Square Festival 2027 — Dimanche (Muse)</strong><br>(Place le fichier <code>surprise-bonus-2026.png</code> dans le même dossier que ce fichier HTML pour afficher ton visuel bonus.)</p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Flocons de neige
+    const snowContainer = document.getElementById('snow');
+    for (let i = 0; i < 32; i++) {
+      const flake = document.createElement('div');
+      flake.className = 'snowflake';
+      flake.textContent = '❄';
+      flake.style.left = Math.random() * 100 + 'vw';
+      flake.style.fontSize = (Math.random() * 12 + 8) + 'px';
+      flake.style.animationDuration = (Math.random() * 5 + 5) + 's';
+      flake.style.animationDelay = (Math.random() * 5) + 's';
+      flake.style.opacity = Math.random() * 0.7 + 0.3;
+      snowContainer.appendChild(flake);
+    }
+
+    // Navigation entre étapes
+    function goToStep(stepNum) {
+      document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+      document.getElementById('step-' + stepNum).classList.add('active');
+      const progressContainer = document.getElementById('progressContainer');
+      const progressBar = document.getElementById('progressBar');
+      if (stepNum === 0) {
+        progressContainer.style.display = 'none';
+      } else {
+        progressContainer.style.display = 'block';
+        const pct = Math.min((stepNum / 5) * 100, 100);
+        progressBar.style.width = pct + '%';
+      }
+      if (stepNum === 4) {
+        setTimeout(initScratchCard, 50);
+      }
+    }
+
+    // Énigme 1 : Quiz
+    function checkQuiz(isCorrect, btn) {
+      const fb = document.getElementById('quiz-feedback');
+      if (isCorrect) {
+        fb.textContent = 'Exactement ! On passe à la suite…';
+        fb.className = 'feedback success';
+        setTimeout(() => goToStep(2), 900);
+      } else {
+        fb.textContent = 'Hmm… pas vraiment l\'ambiance de fête ! Essaie encore.';
+        fb.className = 'feedback';
+        btn.classList.remove('shake');
+        void btn.offsetWidth;
+        btn.classList.add('shake');
+      }
+    }
+
+    // Énigme 2 : Faux Captcha
+    const captchaItems = [
+      { emoji: '🕶️', label: 'Lunettes de soleil', correct: true },
+      { emoji: '🎄', label: 'Sapin', correct: false },
+      { emoji: '🧹', label: 'Balai', correct: false },
+      { emoji: '🎟️', label: 'Billet', correct: true },
+      { emoji: '🧶', label: 'Pull moche', correct: false },
+      { emoji: '🎧', label: 'Protections auditives', correct: true },
+      { emoji: '🧦', label: 'Chaussettes', correct: false },
+      { emoji: '🥦', label: 'Brocoli', correct: false },
+      { emoji: '⛄', label: 'Bonhomme de neige', correct: false }
+    ];
+
+    const grid = document.getElementById('captchaGrid');
+    captchaItems.forEach((item, idx) => {
+      const tile = document.createElement('div');
+      tile.className = 'captcha-tile';
+      tile.dataset.index = idx;
+      tile.innerHTML = `<span class="emoji">${item.emoji}</span><span class="label">${item.label}</span>`;
+      tile.addEventListener('click', () => tile.classList.toggle('selected'));
+      grid.appendChild(tile);
+    });
+
+    function checkCaptcha() {
+      const tiles = document.querySelectorAll('.captcha-tile');
+      let allMatch = true;
+      tiles.forEach((tile, idx) => {
+        const isSelected = tile.classList.contains('selected');
+        if (isSelected !== captchaItems[idx].correct) {
+          allMatch = false;
+        }
+      });
+      const fb = document.getElementById('captcha-feedback');
+      const box = document.getElementById('captchaBox');
+      if (allMatch) {
+        fb.textContent = 'Bravo, tu es officiellement prête (et humaine) !';
+        fb.className = 'feedback success';
+        setTimeout(() => goToStep(3), 900);
+      } else {
+        fb.textContent = 'Pas tout à fait ! Sélectionne uniquement les 3 objets utiles.';
+        fb.className = 'feedback';
+        box.classList.remove('shake');
+        void box.offsetWidth;
+        box.classList.add('shake');
+      }
+    }
+
+    // Énigme 3 : Lampe torche
+    const area = document.getElementById('flashlightArea');
+    const overlay = document.getElementById('darkOverlay');
+
+    function moveLight(clientX, clientY) {
+      const rect = area.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      overlay.style.background = `radial-gradient(circle 62px at ${x}px ${y}px, transparent 0%, rgba(0, 0, 0, 0.98) 100%)`;
+    }
+
+    area.addEventListener('mousemove', (e) => moveLight(e.clientX, e.clientY));
+    area.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) {
+        e.preventDefault();
+        moveLight(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+    area.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        moveLight(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    // Énigme 4 : Ticket à gratter
+    let scratchInitialized = false;
+    function initScratchCard() {
+      if (scratchInitialized) return;
+      scratchInitialized = true;
+      const canvas = document.getElementById('scratchCanvas');
+      const ctx = canvas.getContext('2d');
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      grad.addColorStop(0, '#d4af37');
+      grad.addColorStop(0.5, '#f9e29c');
+      grad.addColorStop(1, '#b8860b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#5c4300';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('GRATTEZ ICI ✨', canvas.width / 2, canvas.height / 2);
+
+      let isDrawing = false;
+      function scratch(clientX, clientY) {
+        const cRect = canvas.getBoundingClientRect();
+        const x = clientX - cRect.left;
+        const y = clientY - cRect.top;
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.beginPath();
+        ctx.arc(x, y, 22, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      canvas.addEventListener('mousedown', (e) => { isDrawing = true; scratch(e.clientX, e.clientY); });
+      canvas.addEventListener('mousemove', (e) => { if (isDrawing) scratch(e.clientX, e.clientY); });
+      window.addEventListener('mouseup', () => { isDrawing = false; });
+
+      canvas.addEventListener('touchstart', (e) => {
+        isDrawing = true;
+        if (e.touches.length > 0) scratch(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      canvas.addEventListener('touchmove', (e) => {
+        if (!isDrawing) return;
+        e.preventDefault();
+        if (e.touches.length > 0) scratch(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: false });
+      window.addEventListener('touchend', () => { isDrawing = false; });
+    }
+
+    // Révélation finale + confettis
+    function launchConfetti() {
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+        setTimeout(() => {
+          confetti({ particleCount: 80, angle: 60, spread: 55, origin: { x: 0 } });
+          confetti({ particleCount: 80, angle: 120, spread: 55, origin: { x: 1 } });
+        }, 400);
+      }
+    }
+
+    function revealGift() {
+      goToStep(5);
+      launchConfetti();
+    }
+
+    function revealBonus() {
+      goToStep(6);
+      launchConfetti();
+    }
+  </script>
+</body>
+</html>
